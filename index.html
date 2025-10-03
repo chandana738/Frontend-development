@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Interactive Quiz</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background:aqua;
+      height: 100vh;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: aqua;
+    }
+    .quiz-container {
+      background: #fff;
+      width: 450px;
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+      text-align: center;
+      animation: fadeIn 1s ease-in;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .quiz-banner {
+      width: 100%;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .progress-container {
+      background-color: #eee;
+      width: 100%;
+      height: 12px;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6a11cb, #2575fc);
+      transition: width 0.4s ease;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .option {
+      background: #f4f4f4;
+      margin: 10px 0;
+      padding: 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 500;
+    }
+
+    .option:hover {
+      background:antiquewhite;
+      transform: scale(1.03);
+    }
+
+    .option.correct {
+      background: #4caf50;
+      color: white;
+    }
+
+    .option.wrong {
+      background: #f44336;
+      color: white;
+    }
+
+    .button-group {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      background: #2575fc;
+      color: #fff;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      display: none;
+      flex: 1;
+    }
+
+    .btn:hover {
+      background: #6a11cb;
+      transform: scale(1.05);
+    }
+
+    .score {
+      font-size: 20px;
+      font-weight: bold;
+      margin-top: 15px;
+      color: #333;
+    }
+
+    .timer {
+      font-size: 18px;
+      font-weight: 600;
+      color: #ff4444;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <!-- Banner -->
+    <img src="quiz.jpeg" alt="Quiz" class="quiz-banner" />
+
+    <!-- Progress Bar -->
+    <div class="progress-container">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <!-- Question -->
+    <h2 id="question">Loading...</h2>
+
+    <!-- Options -->
+    <div id="options"></div>
+
+    <!-- Timer -->
+    <div id="timer" class="timer">Time Left: <span id="time">10</span> secs</div>
+
+    <!-- Buttons -->
+    <div class="button-group">
+      <button class="btn" id="prevBtn">Previous</button>
+      <button class="btn" id="nextBtn">Next</button>
+    </div>
+
+    <!-- Score -->
+    <div class="score" id="score"></div>
+  </div>
+
+  <script>
+    const quizData = [
+      {
+        question: "Which language runs in a web browser?",
+        options: ["Java", "C", "Python", "JavaScript"],
+        answer: "JavaScript"
+      },
+      {
+        question: "What does CSS stand for?",
+        options: [
+          "Central Style Sheets",
+          "Cascading Style Sheets",
+          "Computer Style System",
+          "Creative Style Sheet"
+        ],
+        answer: "Cascading Style Sheets"
+      },
+      {
+        question: "What does HTML stand for?",
+        options: [
+          "Hyper Text Makeup Language",
+          "Hyper Tool Multi Language",
+          "Hyper Text Markup Language",
+          "High Tool Multi Language"
+        ],
+        answer: "Hyper Text Markup Language"
+      },
+      {
+        question: "Which company developed React?",
+        options: ["Google", "Microsoft", "Facebook", "Amazon"],
+        answer: "Facebook"
+      }
+    ];
+
+    let currentQuiz = 0;
+    let score = 0;
+    let timer;
+    let timeLeft = 10;
+    let userAnswers = Array(quizData.length).fill(null);
+
+    const questionEl = document.getElementById("question");
+    const optionsEl = document.getElementById("options");
+    const nextBtn = document.getElementById("nextBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const scoreEl = document.getElementById("score");
+    const timeEl = document.getElementById("time");
+    const progressBar = document.getElementById("progressBar");
+
+    function loadQuiz() {
+      resetState();
+      startTimer();
+
+      const currentQuizData = quizData[currentQuiz];
+      questionEl.innerText = currentQuizData.question;
+
+      // Update progress bar
+      const progressPercent = ((currentQuiz + 1) / quizData.length) * 100;
+      progressBar.style.width = `${progressPercent}%`;
+
+      currentQuizData.options.forEach(option => {
+        const div = document.createElement("div");
+        div.innerText = option;
+        div.classList.add("option");
+
+        if (userAnswers[currentQuiz] === option) {
+          if (option === currentQuizData.answer) {
+            div.classList.add("correct");
+          } else {
+            div.classList.add("wrong");
+          }
+        }
+
+        div.addEventListener("click", () => selectAnswer(div, currentQuizData.answer));
+        optionsEl.appendChild(div);
+      });
+
+      prevBtn.style.display = currentQuiz > 0 ? "inline-block" : "none";
+    }
+
+    function resetState() {
+      nextBtn.style.display = "none";
+      optionsEl.innerHTML = "";
+      scoreEl.innerText = "";
+      clearInterval(timer);
+      timeLeft = 10;
+      timeEl.innerText = timeLeft;
+    }
+
+    function startTimer() {
+      timer = setInterval(() => {
+        timeLeft--;
+        timeEl.innerText = timeLeft;
+
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          autoRevealAnswer();
+        }
+      }, 1000);
+    }
+
+    function selectAnswer(selected, correctAnswer) {
+      clearInterval(timer);
+
+      const options = document.querySelectorAll(".option");
+      options.forEach(opt => opt.style.pointerEvents = "none");
+
+      const selectedText = selected.innerText;
+
+      if (selectedText === correctAnswer) {
+        selected.classList.add("correct");
+        if (userAnswers[currentQuiz] !== correctAnswer) {
+          score++;
+        }
+      } else {
+        selected.classList.add("wrong");
+        options.forEach(opt => {
+          if (opt.innerText === correctAnswer) {
+            opt.classList.add("correct");
+          }
+        });
+
+        if (userAnswers[currentQuiz] === correctAnswer) {
+          score--;
+        }
+      }
+
+      userAnswers[currentQuiz] = selectedText;
+      nextBtn.style.display = "inline-block";
+    }
+
+    function autoRevealAnswer() {
+      const currentQuizData = quizData[currentQuiz];
+      const options = document.querySelectorAll(".option");
+
+      options.forEach(opt => {
+        opt.style.pointerEvents = "none";
+        if (opt.innerText === currentQuizData.answer) {
+          opt.classList.add("correct");
+        }
+      });
+
+      nextBtn.style.display = "inline-block";
+    }
+
+    function showScore() {
+      resetState();
+      questionEl.innerText = "Quiz Completed 🎉";
+      scoreEl.innerText = `Your Score: ${score} / ${quizData.length}`;
+      nextBtn.innerText = "Play Again";
+      nextBtn.style.display = "inline-block";
+      prevBtn.style.display = "none";
+      progressBar.style.width = `100%`;
+    }
+
+    nextBtn.addEventListener("click", () => {
+      if (nextBtn.innerText === "Play Again") {
+        currentQuiz = 0;
+        score = 0;
+        userAnswers.fill(null);
+        nextBtn.innerText = "Next";
+        loadQuiz();
+      } else {
+        currentQuiz++;
+        if (currentQuiz < quizData.length) {
+          loadQuiz();
+        } else {
+          showScore();
+        }
+      }
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (currentQuiz > 0) {
+        currentQuiz--;
+        loadQuiz();
+      }
+    });
+
+    loadQuiz();
+  </script>
+</body>
+</html>
